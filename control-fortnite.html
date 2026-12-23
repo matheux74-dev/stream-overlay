@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Régie Fortnite</title>
+  <style>
+    :root { --bg:#0d1017; --card:#151a24; --line:#263042; --text:#eef2f7; --muted:#9aa7bd; --accent:#38bdf8; --danger:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); padding:24px; }
+    .wrap { max-width:820px; margin:0 auto; display:grid; gap:16px; }
+    .top { display:flex; justify-content:space-between; align-items:center; }
+    a { color:var(--muted); text-decoration:none; font-size:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; display:grid; gap:14px; }
+    .counters { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+    .stat { background:#0f141e; border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center; }
+    .stat .val { font-size:34px; font-weight:900; margin:6px 0; }
+    .stat .btns { display:flex; gap:8px; justify-content:center; }
+    button { cursor:pointer; border:1px solid var(--line); background:#1d2534; color:var(--text); padding:8px 12px; border-radius:8px; font-weight:700; }
+    button.plus { background:var(--accent); border-color:var(--accent); color:#041522; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    label { display:grid; gap:6px; font-size:13px; color:var(--muted); }
+    input { background:#0f141e; border:1px solid var(--line); color:var(--text); padding:10px 12px; border-radius:9px; font-size:14px; }
+    .toggles { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+    .tog { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#0f141e; border:1px solid var(--line); border-radius:10px; font-size:13px; }
+    .kpi { display:flex; gap:20px; font-size:14px; color:var(--muted); }
+    .kpi strong { color:var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="./index.html">← Retour à l'index</a>
+      <span id="status" style="font-size:12px;color:#9aa7bd;">Connexion...</span>
+    </div>
+
+    <div class="card">
+      <div class="tog" style="border-color:var(--accent);">
+        <strong>Afficher l'overlay Fortnite (Global)</strong>
+        <input type="checkbox" id="visible" />
+      </div>
+
+      <div class="counters">
+        <div class="stat">
+          <div>Kills (session)</div>
+          <div class="val" id="kills">0</div>
+          <div class="btns">
+            <button onclick="bump('kills', -1)">-1</button>
+            <button class="plus" onclick="bump('kills', 1)">+1</button>
+          </div>
+        </div>
+        <div class="stat">
+          <div>Top 1 (session)</div>
+          <div class="val" id="wins">0</div>
+          <div class="btns">
+            <button onclick="bump('wins', -1)">-1</button>
+            <button class="plus" onclick="bump('wins', 1)">+1</button>
+          </div>
+        </div>
+        <div class="stat">
+          <div>Games jouées</div>
+          <div class="val" id="matches">0</div>
+          <div class="btns">
+            <button onclick="bump('matches', -1)">-1</button>
+            <button class="plus" onclick="bump('matches', 1)">+1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div>K/D session : <strong id="kd">0.00</strong></div>
+        <div>Winrate : <strong id="wr">0%</strong></div>
+      </div>
+
+      <div class="grid2">
+        <label>Mode de jeu <input type="text" id="mode" placeholder="Zéro Construction / Ranked" /></label>
+        <label>Rang (optionnel) <input type="text" id="rank" placeholder="Diamant II (vide = masqué)" /></label>
+      </div>
+
+      <div class="toggles">
+        <label class="tog">Kills <input type="checkbox" id="showKills" checked /></label>
+        <label class="tog">Top 1 <input type="checkbox" id="showWins" checked /></label>
+        <label class="tog">K/D & Winrate <input type="checkbox" id="showRatios" checked /></label>
+        <label class="tog">Mode de jeu <input type="checkbox" id="showMode" checked /></label>
+        <label class="tog">Rang <input type="checkbox" id="showRank" /></label>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="plus" onclick="saveMeta()">Appliquer infos & widgets</button>
+        <button onclick="resetSession()" style="border-color:var(--danger);color:#fca5a5;">Reset session (0/0/0)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB = 'https://stream-overlay-matheux74-default-rtdb.europe-west1.firebasedatabase.app/fortnite';
+    let s = {
+      visible:true, kills:0, wins:0, matches:0,
+      mode:'Zéro Construction', rank:'',
+      showKills:true, showWins:true, showRatios:true, showMode:true, showRank:false
+    };
+    const $ = id => document.getElementById(id);
+
+    function render() {
+      $('visible').checked = !!s.visible;
+      $('kills').textContent = s.kills ?? 0;
+      $('wins').textContent = s.wins ?? 0;
+      $('matches').textContent = s.matches ?? 0;
+      const losses = Math.max(0, (s.matches || 0) - (s.wins || 0));
+      const kd = losses > 0 ? ((s.kills || 0) / losses).toFixed(2) : (s.kills || 0).toFixed(2);
+      const wr = (s.matches || 0) > 0 ? Math.round(((s.wins || 0) / s.matches) * 100) : 0;
+      $('kd').textContent = kd;
+      $('wr').textContent = wr + '%';
+      if (document.activeElement !== $('mode')) $('mode').value = s.mode ?? '';
+      if (document.activeElement !== $('rank')) $('rank').value = s.rank ?? '';
+      $('showKills').checked = !!s.showKills;
+      $('showWins').checked = !!s.showWins;
+      $('showRatios').checked = !!s.showRatios;
+      $('showMode').checked = !!s.showMode;
+      $('showRank').checked = !!s.showRank;
+    }
+
+    async function patch(data) {
+      Object.assign(s, data);
+      render();
+      await fetch(DB + '.json', { method:'PATCH', body:JSON.stringify(data) });
+    }
+
+    function bump(key, delta) {
+      const next = Math.max(0, (s[key] || 0) + delta);
+      const extra = (key === 'wins' && delta > 0 && (s.matches || 0) < next) ? { matches: next } : {};
+      patch({ [key]: next, ...extra });
+    }
+
+    function saveMeta() {
+      patch({
+        visible: $('visible').checked,
+        mode: $('mode').value.trim(),
+        rank: $('rank').value.trim(),
+        showKills: $('showKills').checked,
+        showWins: $('showWins').checked,
+        showRatios: $('showRatios').checked,
+        showMode: $('showMode').checked,
+        showRank: $('showRank').checked
+      });
+    }
+
+    function resetSession() {
+      patch({ kills:0, wins:0, matches:0 });
+    }
+
+    $('visible').addEventListener('change', saveMeta);
+
+    async function poll() {
+      try {
+        const res = await fetch(DB + '.json');
+        const data = await res.json();
+        if (data) s = { ...s, ...data };
+        $('status').textContent = 'Connecté';
+        render();
+      } catch {
+        $('status').textContent = 'Erreur DB';
+      }
+    }
+
+    poll();
+    setInterval(poll, 2500);
+  </script>
+</body>
+</html>

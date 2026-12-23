@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stream Overlay Hub — Matheux74</title>
+  <style>
+    :root { --bg:#0d1017; --card:#151a24; --line:#263042; --text:#eef2f7; --muted:#9aa7bd; --accent:#5b8cff; --ok:#22c55e; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); padding:32px 20px; }
+    .wrap { max-width:920px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:28px; }
+    p.sub { margin:0 0 28px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+    .badge { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); font-weight:700; }
+    .card h2 { margin:0; font-size:19px; }
+    .card p { margin:0; color:var(--muted); font-size:14px; line-height:1.45; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+    a.btn, button.btn { cursor:pointer; border:1px solid var(--line); background:#1d2534; color:var(--text); text-decoration:none; padding:9px 13px; border-radius:9px; font-size:13px; font-weight:600; }
+    a.btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .obs-box { margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+    code { display:block; background:#0b0e14; border:1px solid #1f2736; padding:9px 12px; border-radius:8px; color:#cbd5e1; font-size:12px; overflow:auto; margin-top:6px; }
+    .toast { position:fixed; bottom:18px; right:18px; background:var(--ok); color:#052e16; font-weight:700; padding:10px 14px; border-radius:10px; opacity:0; transform:translateY(8px); transition:.2s; pointer-events:none; }
+    .toast.show { opacity:1; transform:translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Stream Overlay Hub</h1>
+    <p class="sub">Contrôles & overlays OBS synchronisés sur <code>https://stream-overlay-matheux74-default-rtdb.europe-west1.firebasedatabase.app</code></p>
+
+    <div class="grid">
+      <div class="card">
+        <span class="badge">Régie</span>
+        <h2>Chronomètre</h2>
+        <p>Début de stream ou pause : durée, titre, Play/Pause/Reset et affichage à distance.</p>
+        <div class="row">
+          <a class="btn primary" href="./control-timer.html">Ouvrir la régie</a>
+          <button class="btn" onclick="copyUrl('./overlay-timer.html')">Copier lien OBS</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="badge">Régie</span>
+        <h2>Stats Fortnite</h2>
+        <p>Compteurs +1/-1, K/D & Winrate auto, mode, rang optionnel et toggles par widget.</p>
+        <div class="row">
+          <a class="btn primary" href="./control-fortnite.html">Ouvrir la régie</a>
+          <button class="btn" onclick="copyUrl('./overlay-fortnite.html')">Copier lien OBS</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="obs-box">
+      <strong>Sources Navigateur OBS (1920×1080, fond transparent)</strong>
+      <code id="obsTimer"></code>
+      <code id="obsFortnite"></code>
+    </div>
+  </div>
+  <div class="toast" id="toast">Lien copié !</div>
+
+  <script>
+    const base = location.href.replace(/index\.html.*$/, '').replace(/\/?$/, '/');
+    const tUrl = base + 'overlay-timer.html';
+    const fUrl = base + 'overlay-fortnite.html';
+    document.getElementById('obsTimer').textContent = 'Chrono : ' + tUrl;
+    document.getElementById('obsFortnite').textContent = 'Fortnite : ' + fUrl;
+    function copyUrl(rel) {
+      const url = new URL(rel, location.href).href;
+      navigator.clipboard?.writeText(url);
+      const el = document.getElementById('toast');
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1600);
+    }
+  </script>
+</body>
+</html>

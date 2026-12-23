@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay Chrono</title>
+  <style>
+    html, body { margin:0; width:100%; height:100%; background:transparent; overflow:hidden; font-family:Inter,system-ui,sans-serif; }
+    .stage { width:100%; height:100%; display:grid; place-items:center; }
+    .box {
+      background:rgba(13, 16, 23, 0.86);
+      border:1px solid rgba(255,255,255,0.14);
+      border-radius:24px;
+      padding:34px 56px;
+      text-align:center;
+      color:#f8fafc;
+      box-shadow:0 20px 60px rgba(0,0,0,.45);
+      opacity:0; transform:translateY(14px) scale(.98);
+      transition:opacity .35s ease, transform .35s ease;
+    }
+    .box.show { opacity:1; transform:translateY(0) scale(1); }
+    .label { font-size:20px; letter-spacing:.2em; text-transform:uppercase; color:#93c5fd; font-weight:700; margin-bottom:10px; }
+    .time { font-size:112px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="box" id="box">
+      <div class="label" id="label">PAUSE STREAM</div>
+      <div class="time" id="time">05:00</div>
+    </div>
+  </div>
+
+  <script>
+    const DB = 'https://stream-overlay-matheux74-default-rtdb.europe-west1.firebasedatabase.app/timer.json';
+    let state = { visible:false, label:'PAUSE STREAM', running:false, remaining:0, endAt:0 };
+
+    const fmt = s => {
+      s = Math.max(0, Math.ceil(s));
+      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${m}:${r}`;
+    };
+
+    function sync() {
+      const box = document.getElementById('box');
+      box.classList.toggle('show', !!state.visible);
+      document.getElementById('label').textContent = state.label || 'STREAM';
+      const rem = state.running && state.endAt ? Math.max(0, (state.endAt - Date.now()) / 1000) : (state.remaining || 0);
+      document.getElementById('time').textContent = fmt(rem);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(DB);
+        const data = await res.json();
+        if (data) state = { ...state, ...data };
+      } catch {}
+      sync();
+    }
+
+    const es = new EventSource(DB);
+    es.addEventListener('put', e => {
+      try {
+        const payload = JSON.parse(e.data);
+        if (payload?.data) state = { ...state, ...payload.data };
+        sync();
+      } catch {}
+    });
+
+    poll();
+    setInterval(sync, 250);
+    setInterval(poll, 5000);
+  </script>
+</body>
+</html>
